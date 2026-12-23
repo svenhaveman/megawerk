@@ -54,7 +54,7 @@ jobs:
       - run: curl --fail --insecure --silent --show-error --resolve work.example.test:443:127.0.0.1 https://work.example.test/register --output /dev/null
       - run: curl --fail --insecure --silent --show-error --resolve work.example.test:443:127.0.0.1 https://work.example.test/collab/health
       - if: failure()
-        run: cd /opt/megawerk && sudo docker compose logs
+        run: sudo sh -c 'cd /opt/megawerk && docker compose logs; ss -antp "sport = :443"'
 
   frontend:
     runs-on: ubuntu-latest

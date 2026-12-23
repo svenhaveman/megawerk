@@ -163,7 +163,15 @@ else
     docker compose pull --quiet
 fi
 say "Starting MegaWerk"
-docker compose up --detach --remove-orphans --wait --wait-timeout 300 || { docker compose ps; fail "not everything started; look at: cd $DIR && docker compose logs"; }
+if ! docker compose up --detach --remove-orphans --wait --wait-timeout 300; then
+    docker compose ps
+    # A web server that's already here, such as Apache or nginx, keeps Caddy from starting.
+    if command -v ss > /dev/null; then
+        busy=$(ss -H -ltnp 'sport = :80 or sport = :443' | grep -v docker-proxy || true)
+        [ -z "$busy" ] || printf 'Ports 80 and 443 have to be free. Something else on this server uses them:\n%s\n' "$busy" >&2
+    fi
+    fail "not everything started; look at: cd $DIR && docker compose logs"
+fi
 docker image prune --force > /dev/null
 
 # --- What's next --------------------------------------------------------------------------------------------------
