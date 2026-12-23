@@ -1,0 +1,5 @@
+# Builds the images from this checkout instead of downloading them (install.sh --build).
+services:
+  app: { build: { context: "${MEGAWERK_SOURCE}" } }
+  collab: { build: { context: "${MEGAWERK_SOURCE}", dockerfile: Dockerfile.collab } }
+  mail: { build: { context: "${MEGAWERK_SOURCE}/install/mail" } }

@@ -1,0 +1,25 @@
+{
+	{$CADDY_GLOBAL}
+}
+
+# This server's own additions, such as a second address (docs/self-hosting.md). Updates leave them alone.
+import /etc/caddy/caddy.d/*.caddy
+
+{$MEGAWERK_DOMAIN} {
+	{$CADDY_TLS}
+
+	# Editing together, and meetings' signalling, on the same address as the app.
+	handle_path /collab* {
+		reverse_proxy collab:8080
+	}
+	handle /rtc* {
+		reverse_proxy livekit:7880
+	}
+	# Only for the services on this server, which reach the app directly.
+	handle /internal/* {
+		respond 404
+	}
+	handle {
+		reverse_proxy app:8080
+	}
+}

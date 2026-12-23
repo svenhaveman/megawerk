@@ -1,0 +1,6 @@
+# LiveKit Egress for MegaWerk Meet's recordings. Copy to egress.yaml; the key and secret are livekit.yaml's.
+api_key: megawerk
+api_secret: change-me-to-a-secret-of-at-least-32-characters
+ws_url: ws://127.0.0.1:7880
+redis:
+  address: 127.0.0.1:6379

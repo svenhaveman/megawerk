@@ -1,0 +1,230 @@
+#cloud-config
+# MegaWerk's MX: Postfix receives mail and hands it to MegaWerk; it delivers nowhere else.
+hostname: ${hostname}
+fqdn: ${hostname}
+package_update: true
+package_upgrade: true
+packages:
+  - postfix
+  - python3
+  - ssl-cert
+  - unattended-upgrades
+%{ if mail_apps ~}
+  - docker.io
+  - certbot
+%{ endif ~}
+
+users:
+  - default
+  - name: megawerk
+    system: true
+    shell: /usr/sbin/nologin
+
+write_files:
+  - path: /etc/megawerk/mail.json
+    owner: root:root
+    permissions: "0640"
+    content: |
+      {"inbound_url": "${inbound_url}", "recipient_url": "${recipient_url}", "secret": "${inbound_secret}"}
+
+  # Postfix's pipe(8) runs this for every accepted message: the message on stdin, the envelope as arguments.
+  # Exit codes follow sysexits: 0 delivered, 67 no such user (bounce), 75 try again later.
+  - path: /usr/local/bin/megawerk-deliver
+    permissions: "0755"
+    content: |
+      #!/usr/bin/env python3
+      import json, sys, urllib.error, urllib.parse, urllib.request
+      EX_NOUSER, EX_TEMPFAIL = 67, 75
+      config = json.load(open("/etc/megawerk/mail.json"))
+      # --ip=, --helo= and --sender= (empty for bounces), then the recipient.
+      options = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
+      recipients = [a for a in sys.argv[1:] if not a.startswith("--")]
+      ip, helo, sender = options.get("ip", ""), options.get("helo", ""), options.get("sender", "")
+      query = urllib.parse.urlencode([("to[]", r) for r in recipients] + [("ip", ip), ("helo", helo), ("sender", sender)])
+      request = urllib.request.Request(
+          config["inbound_url"] + "?" + query,
+          data=sys.stdin.buffer.read(),
+          method="POST",
+          headers={"Authorization": "Bearer " + config["secret"], "Content-Type": "message/rfc822", "Accept": "application/json"},
+      )
+      try:
+          urllib.request.urlopen(request, timeout=120).read()
+      except urllib.error.HTTPError as error:
+          if error.code == 404:
+              print("No such mailbox", file=sys.stderr)
+              sys.exit(EX_NOUSER)
+          print("MegaWerk answered %d" % error.code, file=sys.stderr)
+          sys.exit(EX_TEMPFAIL)
+      except Exception as error:
+          print("MegaWerk unreachable: %s" % error, file=sys.stderr)
+          sys.exit(EX_TEMPFAIL)
+
+  # A Postfix policy service (SMTPD_POLICY_README): at RCPT TO, ask MegaWerk whether the address has a mailbox.
+  - path: /usr/local/bin/megawerk-policy
+    permissions: "0755"
+    content: |
+      #!/usr/bin/env python3
+      import json, sys, urllib.error, urllib.parse, urllib.request
+      config = json.load(open("/etc/megawerk/mail.json"))
+
+      def decide(attributes):
+          if attributes.get("protocol_state") != "RCPT":
+              return "DUNNO"
+          recipient = attributes.get("recipient", "")
+          request = urllib.request.Request(
+              config["recipient_url"] + "?" + urllib.parse.urlencode({"address": recipient}),
+              headers={"Authorization": "Bearer " + config["secret"], "Accept": "application/json"},
+          )
+          try:
+              urllib.request.urlopen(request, timeout=10).read()
+              return "DUNNO"
+          except urllib.error.HTTPError as error:
+              if error.code == 404:
+                  return "REJECT 5.1.1 <%s>: Recipient address rejected: no such mailbox" % recipient
+              return "DEFER_IF_PERMIT 4.3.0 Mailbox lookup failed, try again later"
+          except Exception:
+              return "DEFER_IF_PERMIT 4.3.0 Mailbox lookup failed, try again later"
+
+      attributes = {}
+      for line in sys.stdin:
+          line = line.rstrip("\n")
+          if line == "":
+              sys.stdout.write("action=%s\n\n" % decide(attributes))
+              sys.stdout.flush()
+              attributes = {}
+          elif "=" in line:
+              name, value = line.split("=", 1)
+              attributes[name] = value
+
+%{ if mail_apps ~}
+  # Mail apps (IMAP 993, SMTP submission 465): the app's image with its settings.
+  - path: /etc/megawerk/app.env
+    owner: root:root
+    permissions: "0600"
+    content: |
+      ${indent(6, app_env)}
+
+  - path: /etc/megawerk/registry
+    owner: root:root
+    permissions: "0600"
+    content: |
+      ${registry_key}
+
+  # A certificate for ${hostname} from Let's Encrypt, answered on port 80. Until the A record
+  # points here it fails; systemd tries again every two minutes.
+  - path: /usr/local/bin/megawerk-tls
+    permissions: "0700"
+    content: |
+      #!/bin/sh
+      set -eu
+      if [ ! -s /etc/letsencrypt/live/${hostname}/fullchain.pem ]; then
+        certbot certonly --standalone --non-interactive --agree-tos %{ if acme_email != "" }-m ${acme_email}%{ else }--register-unsafely-without-email%{ endif } -d ${hostname}
+      fi
+      /etc/letsencrypt/renewal-hooks/deploy/megawerk
+
+  # On every renewal: a copy the container's user (www-data, uid 33) can read, and the servers restarted.
+  - path: /etc/letsencrypt/renewal-hooks/deploy/megawerk
+    permissions: "0700"
+    content: |
+      #!/bin/sh
+      set -eu
+      install -d -m 0750 -o 33 -g 33 /etc/megawerk/tls
+      install -m 0640 -o 33 -g 33 /etc/letsencrypt/live/${hostname}/fullchain.pem /etc/megawerk/tls/fullchain.pem
+      install -m 0600 -o 33 -g 33 /etc/letsencrypt/live/${hostname}/privkey.pem /etc/megawerk/tls/privkey.pem
+      systemctl try-restart megawerk-imap megawerk-smtp || true
+
+  # Runs `mail:serve imap|smtp` in the app's image; inside the container it listens on 1993/1465 as an ordinary user.
+  - path: /usr/local/bin/megawerk-mail-apps
+    permissions: "0700"
+    content: |
+      #!/bin/sh
+      set -eu
+      PROTOCOL="$1"
+      if [ "$PROTOCOL" = imap ]; then PORT=993; else PORT=465; fi
+      docker login ${registry} -u nologin --password-stdin < /etc/megawerk/registry > /dev/null
+      docker pull -q ${image} > /dev/null
+      docker rm -f "megawerk-$PROTOCOL" > /dev/null 2>&1 || true
+      exec docker run --rm --name "megawerk-$PROTOCOL" --env-file /etc/megawerk/app.env \
+        -p "$PORT:1$PORT" -v /etc/megawerk/tls:/tls:ro \
+        ${image} php artisan mail:serve "$PROTOCOL" --port="1$PORT" --cert=/tls/fullchain.pem --key=/tls/privkey.pem
+
+  - path: /etc/systemd/system/megawerk-tls.service
+    content: |
+      [Unit]
+      Description=MegaWerk mail apps: TLS certificate
+      After=network-online.target
+      Wants=network-online.target
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart=/usr/local/bin/megawerk-tls
+      Restart=on-failure
+      RestartSec=120
+      [Install]
+      WantedBy=multi-user.target
+
+  - path: /etc/systemd/system/megawerk-imap.service
+    content: |
+      [Unit]
+      Description=MegaWerk IMAP for mail apps
+      After=docker.service megawerk-tls.service
+      Wants=megawerk-tls.service
+      Requires=docker.service
+      [Service]
+      ExecStartPre=/usr/bin/test -s /etc/megawerk/tls/privkey.pem
+      ExecStart=/usr/local/bin/megawerk-mail-apps imap
+      ExecStop=/usr/bin/docker stop megawerk-imap
+      Restart=always
+      RestartSec=30
+      [Install]
+      WantedBy=multi-user.target
+
+  - path: /etc/systemd/system/megawerk-smtp.service
+    content: |
+      [Unit]
+      Description=MegaWerk SMTP submission for mail apps
+      After=docker.service megawerk-tls.service
+      Wants=megawerk-tls.service
+      Requires=docker.service
+      [Service]
+      ExecStartPre=/usr/bin/test -s /etc/megawerk/tls/privkey.pem
+      ExecStart=/usr/local/bin/megawerk-mail-apps smtp
+      ExecStop=/usr/bin/docker stop megawerk-smtp
+      Restart=always
+      RestartSec=30
+      [Install]
+      WantedBy=multi-user.target
+%{ endif ~}
+
+runcmd:
+  - chown root:megawerk /etc/megawerk/mail.json
+  # Receive only: mail for any domain is accepted (MegaWerk knows which addresses exist) and piped to MegaWerk.
+  - postconf -e "myhostname = ${hostname}"
+  - postconf -e "mydestination = localhost"
+  - postconf -e "inet_interfaces = all"
+  - postconf -e "inet_protocols = ipv4"
+  - postconf -e "relay_domains = static:ALL"
+  - postconf -e "relay_recipient_maps ="
+  - postconf -e "relay_transport = megawerk:"
+  - postconf -e "megawerk_destination_recipient_limit = 1"
+  - postconf -e "message_size_limit = 52428800"
+  - postconf -e "smtpd_helo_required = yes"
+  - postconf -e "disable_vrfy_command = yes"
+  - postconf -e 'smtpd_banner = $myhostname ESMTP'
+  - postconf -e "smtpd_tls_security_level = may"
+  - postconf -e "smtpd_tls_cert_file = /etc/ssl/certs/ssl-cert-snakeoil.pem"
+  - postconf -e "smtpd_tls_key_file = /etc/ssl/private/ssl-cert-snakeoil.key"
+  - postconf -e "smtpd_relay_restrictions = permit_mynetworks, reject_unauth_destination"
+  - postconf -e "smtpd_recipient_restrictions = reject_non_fqdn_recipient, check_policy_service unix:private/megawerk-policy, permit"
+  - postconf -e "smtpd_policy_service_timeout = 20s"
+  # Nothing leaves this server: a stray bounce has nowhere to go but the queue's expiry.
+  - postconf -e "default_transport = error:this server only receives mail"
+  # Single quotes: the $${…} macros are for Postfix to fill in, not the shell.
+  - postconf -M 'megawerk/unix=megawerk unix - n n - - pipe flags=Rq user=megawerk argv=/usr/local/bin/megawerk-deliver --ip=$${client_address} --helo=$${client_helo} --sender=$${sender} $${recipient}'
+  - postconf -M 'megawerk-policy/unix=megawerk-policy unix - n n - 0 spawn user=megawerk argv=/usr/local/bin/megawerk-policy'
+  - systemctl enable --now unattended-upgrades
+  - systemctl restart postfix
+%{ if mail_apps ~}
+  - systemctl daemon-reload
+  - systemctl enable --now docker megawerk-tls megawerk-imap megawerk-smtp
+%{ endif ~}

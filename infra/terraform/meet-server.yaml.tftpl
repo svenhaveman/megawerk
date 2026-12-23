@@ -1,0 +1,111 @@
+#cloud-config
+# MegaWerk Meet's media server: LiveKit behind Caddy (TLS for the signalling WebSocket).
+hostname: ${hostname}
+fqdn: ${hostname}
+package_update: true
+package_upgrade: true
+packages:
+  - docker.io
+  - caddy
+  - unattended-upgrades
+%{ if recording ~}
+  - redis-server
+%{ endif ~}
+
+write_files:
+  - path: /etc/livekit/livekit.yaml
+    owner: root:root
+    permissions: "0640"
+    content: |
+      port: 7880
+      bind_addresses: ["127.0.0.1"]
+      rtc:
+        tcp_port: 7881
+        port_range_start: 50000
+        port_range_end: 60000
+        use_external_ip: true
+      turn:
+        enabled: true
+        domain: ${hostname}
+        udp_port: 3478
+      keys:
+        ${key}: ${secret}
+      webhook:
+        api_key: ${key}
+        urls:
+          - ${webhook_url}
+      room:
+        # Rooms close soon after the last person leaves.
+        empty_timeout: 300
+%{ if recording ~}
+      # Egress (recordings) finds its work through Redis.
+      redis:
+        address: 127.0.0.1:6379
+%{ endif ~}
+
+  - path: /etc/caddy/Caddyfile
+    permissions: "0644"
+    content: |
+      {
+%{ if acme_email != "" ~}
+        email ${acme_email}
+%{ endif ~}
+      }
+      ${hostname} {
+        reverse_proxy 127.0.0.1:7880
+      }
+
+  - path: /etc/systemd/system/livekit.service
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=LiveKit media server for MegaWerk Meet
+      After=docker.service
+      Requires=docker.service
+
+      [Service]
+      Restart=always
+      ExecStartPre=-/usr/bin/docker rm -f livekit
+      ExecStart=/usr/bin/docker run --rm --name livekit --network host -v /etc/livekit/livekit.yaml:/etc/livekit.yaml:ro livekit/livekit-server:${livekit} --config /etc/livekit.yaml
+      ExecStop=/usr/bin/docker stop livekit
+
+      [Install]
+      WantedBy=multi-user.target
+
+%{ if recording ~}
+  # Egress: records a room as one MP4 (headless Chrome), uploading straight to Drive's bucket with the keys MegaWerk passes.
+  - path: /etc/livekit/egress.yaml
+    owner: root:root
+    permissions: "0640"
+    content: |
+      api_key: ${key}
+      api_secret: ${secret}
+      ws_url: ws://127.0.0.1:7880
+      redis:
+        address: 127.0.0.1:6379
+
+  - path: /etc/systemd/system/egress.service
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=LiveKit Egress (recordings) for MegaWerk Meet
+      After=docker.service livekit.service redis-server.service
+      Requires=docker.service
+
+      [Service]
+      Restart=always
+      ExecStartPre=-/usr/bin/docker rm -f egress
+      ExecStart=/usr/bin/docker run --rm --name egress --network host --cap-add SYS_ADMIN -e EGRESS_CONFIG_FILE=/etc/egress.yaml -v /etc/livekit/egress.yaml:/etc/egress.yaml:ro livekit/egress:${egress}
+      ExecStop=/usr/bin/docker stop egress
+
+      [Install]
+      WantedBy=multi-user.target
+%{ endif ~}
+
+runcmd:
+  - systemctl daemon-reload
+  - systemctl enable --now livekit
+%{ if recording ~}
+  - systemctl enable --now redis-server egress
+%{ endif ~}
+  - systemctl restart caddy

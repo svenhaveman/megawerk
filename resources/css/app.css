@@ -1,0 +1,867 @@
+@import 'tailwindcss';
+@import 'katex/dist/katex.min.css';
+
+@plugin 'tailwindcss-animate';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --radius-lg: var(--radius);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-sm: calc(var(--radius) - 4px);
+
+    --color-shell: var(--shell);
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+
+    --color-sidebar: var(--sidebar-background);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/*
+  The default border color has changed to `currentColor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: var(--color-gray-200, currentColor);
+    }
+}
+
+:root {
+    --shell: hsl(216, 45%, 96.5%);
+    --background: hsl(0, 0%, 100%);
+    --foreground: hsl(0, 0%, 3.9%);
+    --card: hsl(0, 0%, 100%);
+    --card-foreground: hsl(0, 0%, 3.9%);
+    --popover: hsl(0, 0%, 100%);
+    --popover-foreground: hsl(0, 0%, 3.9%);
+    --primary: hsl(222, 78%, 48%);
+    --primary-foreground: hsl(0, 0%, 100%);
+    --secondary: hsl(0, 0%, 96.1%);
+    --secondary-foreground: hsl(0, 0%, 9%);
+    --muted: hsl(0, 0%, 96.1%);
+    --muted-foreground: hsl(0, 0%, 45.1%);
+    --accent: hsl(0, 0%, 96.1%);
+    --accent-foreground: hsl(0, 0%, 9%);
+    --destructive: hsl(0, 84.2%, 60.2%);
+    --destructive-foreground: hsl(0, 0%, 98%);
+    --border: hsl(0, 0%, 92.8%);
+    --input: hsl(0, 0%, 89.8%);
+    --ring: hsl(222, 78%, 48%);
+    --chart-1: hsl(12, 76%, 61%);
+    --chart-2: hsl(173, 58%, 39%);
+    --chart-3: hsl(197, 37%, 24%);
+    --chart-4: hsl(43, 74%, 66%);
+    --chart-5: hsl(27, 87%, 67%);
+    /* Chart series, assigned in this order (validated for colour-blind separation). */
+    --viz-1: #2a78d6;
+    --viz-2: #eb6834;
+    --viz-3: #1baf7a;
+    --viz-4: #eda100;
+    --viz-5: #e87ba4;
+    --viz-6: #008300;
+    --viz-7: #6250d6;
+    --viz-8: #e34948;
+    --radius: 0.5rem;
+    --sidebar-background: hsl(0, 0%, 98%);
+    --sidebar-foreground: hsl(240, 5.3%, 30%);
+    --sidebar-primary: hsl(0, 0%, 10%);
+    --sidebar-primary-foreground: hsl(0, 0%, 98%);
+    --sidebar-accent: hsl(0, 0%, 94%);
+    --sidebar-accent-foreground: hsl(0, 0%, 30%);
+    --sidebar-border: hsl(0, 0%, 91%);
+    --sidebar-ring: hsl(217.2, 91.2%, 59.8%);
+}
+
+.dark {
+    --shell: hsl(220, 14%, 8%);
+    --background: hsl(220, 13%, 12%);
+    --foreground: hsl(0, 0%, 98%);
+    --card: hsl(220, 13%, 12%);
+    --card-foreground: hsl(0, 0%, 98%);
+    --popover: hsl(220, 13%, 13%);
+    --popover-foreground: hsl(0, 0%, 98%);
+    --primary: hsl(217, 90%, 68%);
+    --primary-foreground: hsl(222, 47%, 11%);
+    --secondary: hsl(220, 10%, 18%);
+    --secondary-foreground: hsl(0, 0%, 98%);
+    --muted: hsl(220, 10%, 16%);
+    --muted-foreground: hsl(0, 0%, 63.9%);
+    --accent: hsl(220, 10%, 18%);
+    --accent-foreground: hsl(0, 0%, 98%);
+    --destructive: hsl(0, 84%, 60%);
+    --destructive-foreground: hsl(0, 0%, 98%);
+    --border: hsl(220, 10%, 21%);
+    --input: hsl(220, 10%, 24%);
+    --ring: hsl(217, 90%, 68%);
+    --chart-1: hsl(220, 70%, 50%);
+    --chart-2: hsl(160, 60%, 45%);
+    --chart-3: hsl(30, 80%, 55%);
+    --chart-4: hsl(280, 65%, 60%);
+    --chart-5: hsl(340, 75%, 55%);
+    /* Chart series, assigned in this order (validated for colour-blind separation). */
+    --viz-1: #3987e5;
+    --viz-2: #d95926;
+    --viz-3: #199e70;
+    --viz-4: #c98500;
+    --viz-5: #d55181;
+    --viz-6: #008300;
+    --viz-7: #9085e9;
+    --viz-8: #e66767;
+    --sidebar-background: hsl(0, 0%, 7%);
+    --sidebar-foreground: hsl(0, 0%, 80%);
+    --sidebar-primary: hsl(360, 100%, 100%);
+    --sidebar-primary-foreground: hsl(0, 0%, 100%);
+    --sidebar-accent: hsl(0, 0%, 15.9%);
+    --sidebar-accent-foreground: hsl(240, 4.8%, 95.9%);
+    --sidebar-border: hsl(0, 0%, 15.9%);
+    --sidebar-ring: hsl(217.2, 91.2%, 59.8%);
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+
+    body {
+        @apply bg-background text-foreground;
+    }
+}
+
+/* ---------------------------------------------------------------------------
+   Docs: an A4 sheet of paper with plain default typography. The page
+   stays white in dark mode, like paper.
+   --------------------------------------------------------------------------- */
+
+.doc-page {
+    position: relative;
+    /* Set from the document's page setup (lib/docs/page-setup.ts). */
+    width: var(--page-width, 210mm);
+    min-height: var(--page-height, 297mm);
+    margin: 12px auto 0;
+    padding: var(--page-margin-top, 25.4mm) var(--page-margin-right, 25.4mm) var(--page-margin-bottom, 25.4mm) var(--page-margin-left, 25.4mm);
+    background: var(--page-color, #fff);
+    color: #000;
+    cursor: text;
+    box-shadow:
+        0 1px 3px 1px rgb(60 64 67 / 0.15),
+        0 1px 2px 0 rgb(60 64 67 / 0.3);
+}
+
+.doc-content {
+    min-height: calc(var(--page-height, 297mm) - var(--page-margin-top, 25.4mm) - var(--page-margin-bottom, 25.4mm));
+    outline: none;
+    font-family: Arial, sans-serif;
+    font-size: 11pt;
+    line-height: 1.15;
+    overflow-wrap: break-word;
+}
+
+.doc-content p {
+    margin: 0;
+    min-height: 1.15em;
+}
+
+.doc-content h1,
+.doc-content h2,
+.doc-content h3,
+.doc-content h4,
+.doc-style-preview {
+    font-weight: 400;
+}
+
+.doc-content h1 {
+    font-size: 20pt;
+    margin: 20pt 0 6pt;
+}
+/* Title and Subtitle. */
+.doc-content p.doc-title {
+    font-size: 26pt;
+    margin-bottom: 3pt;
+}
+.doc-content p.doc-subtitle {
+    font-size: 15pt;
+    color: #666;
+    margin-bottom: 16pt;
+}
+.doc-content h2 {
+    font-size: 16pt;
+    margin: 18pt 0 6pt;
+}
+.doc-content h3 {
+    font-size: 14pt;
+    margin: 16pt 0 4pt;
+    color: #434343;
+}
+.doc-content h4 {
+    font-size: 12pt;
+    margin: 14pt 0 4pt;
+    color: #666;
+}
+.doc-style-title {
+    font-size: 24px;
+}
+.doc-style-subtitle {
+    font-size: 16px;
+    color: #666;
+}
+.doc-style-h1 {
+    font-size: 20px;
+}
+.doc-style-h2 {
+    font-size: 17px;
+}
+.doc-style-h3 {
+    font-size: 15px;
+    color: #434343;
+}
+.doc-style-h4 {
+    font-size: 14px;
+    color: #666;
+}
+
+.doc-content > :first-child {
+    margin-top: 0;
+}
+
+.doc-content a {
+    color: #1155cc;
+    text-decoration: underline;
+}
+
+.doc-content ul,
+.doc-content ol {
+    padding-left: 0.5in;
+}
+.doc-content ul {
+    list-style: disc;
+}
+.doc-content ul ul {
+    list-style: circle;
+}
+.doc-content ul ul ul {
+    list-style: square;
+}
+.doc-content ol {
+    list-style: decimal;
+}
+.doc-content ol ol {
+    list-style: lower-alpha;
+}
+.doc-content ol ol ol {
+    list-style: lower-roman;
+}
+
+.doc-content ul[data-type='taskList'] {
+    list-style: none;
+    padding-left: 0.1in;
+}
+.doc-content ul[data-type='taskList'] li {
+    display: flex;
+    gap: 0.5em;
+}
+.doc-content ul[data-type='taskList'] li > label {
+    flex-shrink: 0;
+    user-select: none;
+}
+.doc-content ul[data-type='taskList'] li > div {
+    flex: 1;
+}
+.doc-content ul[data-type='taskList'] li[data-checked='true'] > div {
+    color: #777;
+    text-decoration: line-through;
+}
+
+.doc-content blockquote {
+    border-left: 3px solid #ccc;
+    margin: 6pt 0;
+    padding-left: 12pt;
+    color: #555;
+}
+
+.doc-content code {
+    font-family: 'Courier New', monospace;
+    background: #f1f3f4;
+    padding: 0 3px;
+    border-radius: 3px;
+}
+.doc-content pre {
+    font-family: 'Courier New', monospace;
+    background: #f8f9fa;
+    border: 1px solid #dadce0;
+    border-radius: 4px;
+    padding: 8pt;
+    margin: 6pt 0;
+    white-space: pre-wrap;
+}
+.doc-content pre code {
+    background: none;
+    padding: 0;
+}
+
+.doc-content hr {
+    border: none;
+    border-top: 1px solid #000;
+    margin: 12pt 0;
+}
+
+.doc-content img {
+    max-width: 100%;
+    height: auto;
+}
+.doc-content img.ProseMirror-selectednode {
+    outline: 2px solid #1a73e8;
+}
+
+.doc-content table {
+    border-collapse: collapse;
+    table-layout: fixed;
+    width: 100%;
+    margin: 6pt 0;
+    overflow: hidden;
+}
+.doc-content td,
+.doc-content th {
+    position: relative;
+    min-width: 2em;
+    border: 1px solid #000;
+    padding: 5pt;
+    vertical-align: top;
+}
+.doc-content th {
+    font-weight: 700;
+    text-align: left;
+}
+.doc-content .selectedCell::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgb(26 115 232 / 0.15);
+    pointer-events: none;
+}
+.doc-content .column-resize-handle {
+    position: absolute;
+    top: 0;
+    right: -2px;
+    bottom: -2px;
+    width: 4px;
+    background: #1a73e8;
+    pointer-events: none;
+}
+.doc-content.resize-cursor {
+    cursor: col-resize;
+}
+
+.doc-content .search-match {
+    background: #fde293;
+}
+.doc-content .search-match-current {
+    background: #ff9632;
+}
+
+@media print {
+    @page {
+        size: A4;
+        margin: 25.4mm;
+    }
+
+    .doc-page {
+        width: auto;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+        zoom: 1 !important;
+    }
+
+    .doc-content {
+        min-height: 0;
+    }
+
+    .doc-content .page-break {
+        height: 0;
+        margin: 0;
+        border: 0;
+    }
+
+    .doc-content .page-break::after {
+        content: none;
+    }
+
+    .doc-content .search-match {
+        background: none;
+    }
+}
+
+/* Other people's cursors and selections in a shared document. */
+.collaboration-carets__caret {
+    position: relative;
+    margin-left: -1px;
+    margin-right: -1px;
+    border-left: 2px solid;
+    word-break: normal;
+    pointer-events: none;
+}
+.collaboration-carets__label {
+    position: absolute;
+    top: -1.35em;
+    left: -2px;
+    padding: 1px 6px;
+    border-radius: 4px 4px 4px 0;
+    color: #fff;
+    font-family: Inter, sans-serif;
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: nowrap;
+    user-select: none;
+}
+@media print {
+    .collaboration-carets__caret,
+    .collaboration-carets__label {
+        display: none;
+    }
+}
+
+/* Text with a comment thread on it. */
+.doc-content .comment-highlight {
+    background: rgb(255 212 0 / 0.3);
+    border-bottom: 2px solid rgb(251 188 4);
+    cursor: pointer;
+}
+.doc-content .comment-active {
+    background: rgb(251 188 4 / 0.55);
+}
+@media print {
+    .doc-content .comment-highlight {
+        background: none;
+        border: none;
+    }
+}
+
+/* Version history: what changed since the previous version. */
+.doc-content .version-added {
+    background: rgb(52 168 83 / 0.16);
+    border-bottom: 2px solid rgb(52 168 83);
+}
+.doc-content .version-removed {
+    color: rgb(197 34 31);
+    text-decoration: line-through;
+    background: rgb(234 67 53 / 0.08);
+}
+
+/* Suggesting mode: proposed changes in their author's colour. */
+.doc-content ins {
+    color: var(--suggestion-color, #188038);
+    text-decoration: underline;
+    text-decoration-color: var(--suggestion-color, #188038);
+}
+.doc-content del {
+    color: var(--suggestion-color, #c5221f);
+    text-decoration: line-through;
+}
+.doc-content [data-type='modification'] {
+    background: color-mix(in srgb, var(--suggestion-color, #188038) 14%, transparent);
+}
+
+/* The mail composer and signature editor: paragraphs without gaps. */
+.mail-compose p {
+    margin: 0;
+}
+.mail-compose ul {
+    list-style: disc;
+    padding-left: 1.5rem;
+}
+.mail-compose ol {
+    list-style: decimal;
+    padding-left: 1.5rem;
+}
+.mail-compose blockquote {
+    margin: 0 0 0 0.8ex;
+    border-left: 1px solid var(--border);
+    padding-left: 1ex;
+    color: var(--muted-foreground);
+}
+.mail-compose a {
+    color: var(--primary);
+    text-decoration: underline;
+}
+
+/* Text on slides: sizes are in points of a 720-point-wide slide, so they scale with it. */
+.slide-text {
+    min-height: 1.2em;
+    white-space: pre-wrap;
+}
+.slide-text p {
+    margin: 0;
+    min-height: 1.2em;
+}
+.slide-text ul,
+.slide-text ol {
+    margin: 0;
+    padding-left: 1.3em;
+}
+.slide-text ul {
+    list-style: disc;
+}
+.slide-text ol {
+    list-style: decimal;
+}
+.slide-text ul ul {
+    list-style: circle;
+}
+.slide-text a {
+    text-decoration: underline;
+    color: inherit;
+}
+.slide-text mark {
+    color: inherit;
+}
+.slide-text.ProseMirror {
+    outline: none;
+    cursor: text;
+}
+.slide-text .collaboration-carets__caret {
+    position: relative;
+    margin: 0 -1px;
+    border-left: 1px solid;
+    border-right: 1px solid;
+    word-break: normal;
+    pointer-events: none;
+}
+.slide-text .collaboration-carets__label {
+    position: absolute;
+    top: -1.4em;
+    left: -1px;
+    border-radius: 3px 3px 3px 0;
+    padding: 0.1rem 0.3rem;
+    font:
+        600 11px/1 Inter,
+        sans-serif;
+    color: #fff;
+    white-space: nowrap;
+    user-select: none;
+}
+
+/* Insert → Table of contents in Docs. */
+.doc-toc {
+    margin: 0.75rem 0;
+    padding: 0.5rem 0.75rem;
+    border-left: 3px solid var(--color-primary, #1a73e8);
+    user-select: none;
+}
+.doc-toc ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.doc-toc a {
+    color: var(--color-primary, #1a73e8);
+    text-decoration: underline;
+    cursor: pointer;
+}
+.doc-toc .doc-toc-empty {
+    color: #6b7280;
+    font-style: italic;
+}
+.ProseMirror-selectednode.doc-toc {
+    outline: 2px solid var(--color-primary, #1a73e8);
+}
+
+/* Syntax highlighting in Docs code blocks (highlight.js class names). */
+.ProseMirror pre {
+    background: #f6f8fa;
+    border-radius: 6px;
+    padding: 0.75rem 1rem;
+    font-family: 'Courier New', monospace;
+    overflow-x: auto;
+}
+.ProseMirror pre .hljs-comment,
+.ProseMirror pre .hljs-quote {
+    color: #6a737d;
+    font-style: italic;
+}
+.ProseMirror pre .hljs-keyword,
+.ProseMirror pre .hljs-selector-tag,
+.ProseMirror pre .hljs-literal {
+    color: #d73a49;
+}
+.ProseMirror pre .hljs-string,
+.ProseMirror pre .hljs-regexp,
+.ProseMirror pre .hljs-addition {
+    color: #032f62;
+}
+.ProseMirror pre .hljs-number,
+.ProseMirror pre .hljs-built_in,
+.ProseMirror pre .hljs-type {
+    color: #005cc5;
+}
+.ProseMirror pre .hljs-title,
+.ProseMirror pre .hljs-section,
+.ProseMirror pre .hljs-function {
+    color: #6f42c1;
+}
+.ProseMirror pre .hljs-attr,
+.ProseMirror pre .hljs-attribute,
+.ProseMirror pre .hljs-variable,
+.ProseMirror pre .hljs-name {
+    color: #e36209;
+}
+.ProseMirror pre .hljs-deletion {
+    color: #b31d28;
+}
+
+/* A page break: a gap like the edge between two pages, labelled. */
+.doc-content .page-break {
+    position: relative;
+    margin: 1.5em 0;
+    border-top: 1px dashed rgb(0 0 0 / 0.3);
+    cursor: default;
+}
+
+.doc-content .page-break::after {
+    content: 'Page break';
+    position: absolute;
+    top: -0.7em;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0 0.5em;
+    background: var(--page-color, #fff);
+    color: rgb(0 0 0 / 0.45);
+    font-size: 8pt;
+    line-height: 1.4;
+}
+
+.doc-content .page-break.ProseMirror-selectednode {
+    border-top-color: #1a73e8;
+}
+
+/* The header and footer, in the page's top and bottom margins. */
+.doc-margin-line {
+    position: absolute;
+    left: var(--page-margin-left, 25.4mm);
+    right: var(--page-margin-right, 25.4mm);
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    font:
+        9pt Arial,
+        sans-serif;
+    color: #444;
+    text-align: left;
+    white-space: pre;
+}
+
+.doc-margin-line:not(:disabled):hover {
+    outline: 1px dashed rgb(0 0 0 / 0.25);
+    outline-offset: 4px;
+}
+
+.doc-margin-line > span:nth-child(2) {
+    text-align: center;
+}
+
+.doc-margin-line > span:nth-child(3) {
+    text-align: right;
+}
+
+.doc-margin-top {
+    top: calc(var(--page-margin-top, 25.4mm) / 2 - 0.6em);
+}
+
+.doc-margin-bottom {
+    bottom: calc(var(--page-margin-bottom, 25.4mm) / 2 - 0.6em);
+}
+
+/* A bookmark: a small flag in the text. */
+.doc-content .doc-bookmark {
+    display: inline-block;
+    width: 0.7em;
+    height: 0.9em;
+    margin: 0 1px;
+    vertical-align: -0.1em;
+    background: #1a73e8;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+    cursor: default;
+}
+
+.doc-content .doc-bookmark.ProseMirror-selectednode {
+    outline: 2px solid #1a73e8;
+    outline-offset: 1px;
+}
+
+@media print {
+    .doc-content .doc-bookmark {
+        display: none;
+    }
+}
+
+/* Footnotes: markers in the text and their notes after it, numbered alike by CSS counters. */
+.doc-content {
+    counter-reset: footnote;
+}
+
+.doc-content .doc-footnote-ref {
+    color: #1a73e8;
+    cursor: pointer;
+    font-size: 0.75em;
+}
+
+.doc-content .doc-footnote-ref::after {
+    counter-increment: footnote;
+    content: counter(footnote);
+}
+
+.doc-content .doc-footnotes {
+    margin-top: 2em;
+    padding-top: 0.5em;
+    border-top: 1px solid rgb(0 0 0 / 0.25);
+    font-size: 9pt;
+}
+
+.doc-content .doc-footnotes ol {
+    margin: 0;
+    padding-left: 1.5em;
+}
+
+.doc-content .doc-footnotes textarea {
+    width: 100%;
+    resize: none;
+    overflow: hidden;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    outline: none;
+}
+
+.doc-content .doc-footnotes textarea:focus {
+    background: rgb(26 115 232 / 0.06);
+}
+
+/* The help pages' articles (/help): our own Markdown, rendered on the server. */
+.help-prose {
+    max-width: 46rem;
+    line-height: 1.7;
+}
+.help-prose > * + * {
+    margin-top: 1em;
+}
+.help-prose h2 {
+    margin-top: 2.5em;
+    font-size: 1.5rem;
+    font-weight: 500;
+    scroll-margin-top: 5rem;
+}
+.help-prose h3 {
+    margin-top: 1.8em;
+    font-size: 1.15rem;
+    font-weight: 600;
+    scroll-margin-top: 5rem;
+}
+.help-prose a {
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.help-prose ul {
+    list-style: disc;
+    padding-left: 1.4em;
+}
+.help-prose ol {
+    list-style: decimal;
+    padding-left: 1.4em;
+}
+.help-prose li + li {
+    margin-top: 0.3em;
+}
+.help-prose img {
+    margin: 1.5em 0;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+}
+.help-prose code {
+    font-size: 0.875em;
+    padding: 0.1em 0.35em;
+    border-radius: 0.3em;
+    background: var(--muted);
+}
+.help-prose table {
+    width: 100%;
+    font-size: 0.9375rem;
+    border-collapse: collapse;
+}
+.help-prose th,
+.help-prose td {
+    padding: 0.5em 0.75em;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+}
+.help-prose th {
+    font-weight: 600;
+}
+.help-prose blockquote {
+    padding: 0.75em 1em;
+    border-left: 3px solid var(--primary);
+    border-radius: 0 0.5rem 0.5rem 0;
+    background: var(--muted);
+}
+.help-prose kbd {
+    font-size: 0.8em;
+    padding: 0.1em 0.4em;
+    border: 1px solid var(--border);
+    border-bottom-width: 2px;
+    border-radius: 0.3em;
+}

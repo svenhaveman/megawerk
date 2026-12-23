@@ -1,0 +1,165 @@
+# MegaWerk on one server. install.sh puts this in /opt/megawerk with a .env that holds this server's settings and
+# secrets; every `docker compose` command is run from there.
+name: megawerk
+
+x-app: &app
+  image: ${MEGAWERK_IMAGE:-ghcr.io/svenhaveman/megawerk}:${MEGAWERK_VERSION:-latest}
+  restart: unless-stopped
+  env_file: .env
+  environment: &app-env
+    APP_NAME: MegaWerk
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_URL: https://${MEGAWERK_DOMAIN}
+    LOG_CHANNEL: stderr
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    DB_DATABASE: megawerk
+    DB_USERNAME: megawerk
+    DB_PASSWORD: ${DB_PASSWORD}
+    SESSION_DRIVER: database
+    SESSION_SECURE_COOKIE: "true"
+    CACHE_STORE: database
+    QUEUE_CONNECTION: sync
+    # Only Caddy, on Docker's own network, can reach the app.
+    TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+    COLLAB_URL: wss://${MEGAWERK_DOMAIN}/collab
+    MEGAWERK_MEET_URL: wss://${MEGAWERK_DOMAIN}
+    MEGAWERK_MEET_API_URL: http://livekit:7880
+    MEGAWERK_MEET_KEY: megawerk
+  volumes:
+    - files:/var/www/html/storage/app
+  logging: &logging
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      MEGAWERK_DOMAIN: ${MEGAWERK_DOMAIN}
+      CADDY_GLOBAL: ${ACME_EMAIL:+email ${ACME_EMAIL}}
+      CADDY_TLS: ${CADDY_TLS:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy.d:/etc/caddy/caddy.d:ro
+      - caddy:/data
+    logging: *logging
+
+  app:
+    <<: *app
+    environment:
+      <<: *app-env
+      HEALTHCHECK_PATH: /up
+      PHP_FPM_PM_MAX_CHILDREN: ${PHP_FPM_PM_MAX_CHILDREN:-10}
+      # One upload, in megabytes. Bigger files need object storage (see docs/self-hosting.md).
+      NGINX_CLIENT_MAX_BODY_SIZE: ${MEGAWERK_MAX_UPLOAD_MB:-2048}M
+      PHP_POST_MAX_SIZE: ${MEGAWERK_MAX_UPLOAD_MB:-2048}M
+      PHP_MAX_EXECUTION_TIME: "600"
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # Reminders, scheduled mail, calendar feeds and cleaning up.
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    environment:
+      <<: *app-env
+      AUTORUN_ENABLED: "false"
+    healthcheck: { disable: true }
+    depends_on:
+      app: { condition: service_healthy }
+
+  # Editing the same document together.
+  collab:
+    image: ${MEGAWERK_COLLAB_IMAGE:-ghcr.io/svenhaveman/megawerk-collab}:${MEGAWERK_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      COLLAB_APP_URL: http://app:8080
+      COLLAB_SECRET: ${COLLAB_SECRET}
+    logging: *logging
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: megawerk
+      POSTGRES_USER: megawerk
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U megawerk -d megawerk"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    logging: *logging
+
+  # Meetings: sound and picture go straight between browsers and this server, over UDP 7882 (TCP 7881 where that's blocked).
+  livekit:
+    image: livekit/livekit-server:v1.13.11
+    restart: unless-stopped
+    ports: ["7881:7881/tcp", "7882:7882/udp"]
+    environment:
+      LIVEKIT_CONFIG: |
+        port: 7880
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+          node_ip: ${MEGAWERK_PUBLIC_IP}
+          use_external_ip: false
+        keys:
+          megawerk: ${MEGAWERK_MEET_SECRET}
+        webhook:
+          api_key: megawerk
+          urls: ["http://app:8080/internal/meet/webhook"]
+        room:
+          auto_create: ${MEGAWERK_MEET_AUTO_CREATE:-true}
+          empty_timeout: 300
+    logging: *logging
+
+  # Mail from outside (COMPOSE_PROFILES=mail): receives on port 25 and hands it to the app; it sends nothing itself.
+  mail:
+    profiles: [mail]
+    image: ${MEGAWERK_MAIL_IMAGE:-ghcr.io/svenhaveman/megawerk-mail}:${MEGAWERK_VERSION:-latest}
+    restart: unless-stopped
+    ports: ["25:25"]
+    environment:
+      MAIL_HOSTNAME: ${MEGAWERK_DOMAIN}
+      MAIL_INBOUND_SECRET: ${MAIL_INBOUND_SECRET}
+    volumes:
+      - caddy:/caddy:ro
+      - tls:/tls
+      - mail-queue:/var/spool/postfix
+    logging: *logging
+
+  # Mail apps on phones and computers (COMPOSE_PROFILES=mail).
+  imap: &mail-app
+    <<: *app
+    profiles: [mail]
+    command: ["sh", "-c", "until [ -s /tls/privkey.pem ]; do sleep 5; done; exec php artisan mail:serve imap --port=1993 --cert=/tls/fullchain.pem --key=/tls/privkey.pem"]
+    ports: ["993:1993"]
+    environment:
+      <<: *app-env
+      AUTORUN_ENABLED: "false"
+    volumes:
+      - files:/var/www/html/storage/app
+      - tls:/tls:ro
+    healthcheck: { disable: true }
+    depends_on:
+      app: { condition: service_healthy }
+
+  smtp:
+    <<: *mail-app
+    command: ["sh", "-c", "until [ -s /tls/privkey.pem ]; do sleep 5; done; exec php artisan mail:serve smtp --port=1465 --cert=/tls/fullchain.pem --key=/tls/privkey.pem"]
+    ports: ["465:1465"]
+
+volumes:
+  caddy:
+  database:
+  files:
+  tls:
+  mail-queue:

@@ -1,0 +1,12 @@
+name: Feature request
+description: Suggest something MegaWerk should do
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: What do you want to do, and why?
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Another product that does this well, if any

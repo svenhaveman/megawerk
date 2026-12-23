@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, zip
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - run: cp .env.example .env && php artisan key:generate
+      - run: vendor/bin/pint --test
+      - run: php artisan test
+
+  # Installs run on PostgreSQL; the tests above use SQLite.
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_DB: megawerk, POSTGRES_USER: megawerk, POSTGRES_PASSWORD: megawerk }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env: { DB_CONNECTION: pgsql, DB_HOST: 127.0.0.1, DB_DATABASE: megawerk, DB_USERNAME: megawerk, DB_PASSWORD: megawerk }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, zip
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - run: cp .env.example .env && php artisan key:generate
+      - run: php artisan test
+
+  # The installer on an empty server, from these sources, and the app answering through it.
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck --severity=warning install/install.sh install/scaleway.sh install/mail/start.sh
+      - run: sudo ./install/install.sh --build --domain work.example.test --mail example.test --set "CADDY_TLS=tls internal" --set MEGAWERK_PUBLIC_IP=127.0.0.1
+      - run: curl --fail --insecure --silent --show-error --resolve work.example.test:443:127.0.0.1 https://work.example.test/register --output /dev/null
+      - run: curl --fail --insecure --silent --show-error --resolve work.example.test:443:127.0.0.1 https://work.example.test/collab/health
+      - if: failure()
+        run: cd /opt/megawerk && sudo docker compose logs
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint -- --max-warnings=0
+      - run: npm run types
+      - run: npm test
+      - run: npm run format:check
+      - run: npm run build
+      - name: Collaboration server boots
+        run: |
+          COLLAB_SECRET=ci node --import tsx collab/server.ts &
+          for attempt in $(seq 1 20); do curl -fs localhost:1234/health && exit 0; sleep 1; done
+          exit 1
+
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+      - run: terraform validate

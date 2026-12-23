@@ -1,0 +1,27 @@
+# Copy to terraform.tfvars and adjust.
+region    = "fr-par"
+name      = "megawerk"
+domain    = "" # e.g. "megawerk.example.com" once its CNAME points at container_domain
+dns_zone  = "" # e.g. "example.com" if Scaleway hosts its DNS: Terraform then writes domain's record itself
+min_scale = 1
+max_scale = 5
+
+edition     = "self-hosted" # or "cloud" for open sign-up
+# platform_admins = "you@example.com" # cloud only: who opens the platform console at /platform (comma-separated)
+mail_domain = ""            # e.g. "mail.example.com" to send invitations by email
+
+# Receiving mail (optional): addresses on mailbox_domain, an MX at mail_hostname.
+mailbox_domain   = "" # e.g. "example.com" (self-hosted) or "megawerk.eu" (cloud: each organization gets slug.megawerk.eu)
+mail_server      = false
+mail_hostname    = "" # e.g. "mx.example.com"
+mail_reverse_dns = false # true once mail_hostname's A record points at the server
+ssh_allowed_cidr = ""    # e.g. "203.0.113.7/32" to reach the server over SSH
+
+# Mail apps (optional, needs mail_server): IMAP on 993 and SMTP on 465 at mail_hostname, sign-in with app passwords.
+mail_apps  = false
+acme_email = "" # e.g. "admin@example.com" for Let's Encrypt notices
+
+# Meet (optional): video meetings through a LiveKit media server on its own Instance (it needs UDP).
+meet_server   = false
+meet_hostname = "" # e.g. "meet-media.example.com", with an A record to the address in meet_dns_records
+meet_recording = false # true to let hosts record meetings into Drive (LiveKit Egress on the same Instance)

@@ -1,0 +1,48 @@
+# MegaWerk Meet's media server for self-hosted installs: LiveKit (Apache-2.0) behind Caddy.
+#
+#   1. Point a name (for example meet-media.example.com) at this server.
+#   2. Copy livekit.example.yaml to livekit.yaml; set the domain, a secret of 32+ characters
+#      (`docker run --rm livekit/livekit-server generate-keys`) and MegaWerk's webhook URL.
+#   3. MEET_HOSTNAME=meet-media.example.com docker compose up -d
+#   4. In MegaWerk's .env: MEGAWERK_MEET_URL=wss://meet-media.example.com, MEGAWERK_MEET_KEY and _SECRET as in livekit.yaml.
+#
+# Open on the firewall: TCP 80 and 443 (Caddy), TCP 7881, UDP 3478 and UDP 50000-60000 (media).
+services:
+  livekit:
+    image: livekit/livekit-server:v1.13.11
+    command: --config /etc/livekit.yaml
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./livekit.yaml:/etc/livekit.yaml:ro
+
+  caddy:
+    image: caddy:2.8
+    network_mode: host
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${MEET_HOSTNAME:?Set MEET_HOSTNAME} --to 127.0.0.1:7880
+    volumes:
+      - caddy-data:/data
+
+  # Recordings (optional: `docker compose --profile recording up -d`). Copy egress.example.yaml to egress.yaml,
+  # and add `redis: {address: 127.0.0.1:6379}` to livekit.yaml. MegaWerk's Drive must be on S3-compatible storage.
+  redis:
+    image: redis:7-alpine
+    network_mode: host
+    restart: unless-stopped
+    profiles: [recording]
+    command: redis-server --bind 127.0.0.1
+
+  egress:
+    image: livekit/egress:v1.10.0
+    network_mode: host
+    restart: unless-stopped
+    profiles: [recording]
+    cap_add: [SYS_ADMIN]
+    environment:
+      EGRESS_CONFIG_FILE: /etc/egress.yaml
+    volumes:
+      - ./egress.yaml:/etc/egress.yaml:ro
+
+volumes:
+  caddy-data:

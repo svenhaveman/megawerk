@@ -1,0 +1,17 @@
+# syntax=docker/dockerfile:1
+# Real-time collaboration server (collab/server.ts).
+
+FROM node:24-alpine
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+COPY tsconfig.json ./
+COPY collab ./collab
+# The server builds the Docs schema from the editor's own extensions and
+# converts spreadsheets with the same model the browser uses.
+COPY resources/js/lib ./resources/js/lib
+ENV NODE_ENV=production \
+    COLLAB_PORT=8080
+EXPOSE 8080
+USER node
+CMD ["node", "--import", "tsx", "collab/server.ts"]
