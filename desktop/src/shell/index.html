@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:" />
+        <title>MegaWerk</title>
+        <link rel="stylesheet" href="shell.css" />
+    </head>
+    <body>
+        <header id="bar">
+            <div id="controls" hidden>
+                <button data-act="back" data-icon="back" aria-label="Back" title="Back"></button>
+                <button data-act="forward" data-icon="forward" aria-label="Forward" title="Forward"></button>
+                <button data-act="reload" data-icon="reload" aria-label="Reload" title="Reload"></button>
+            </div>
+            <span id="host"></span>
+            <button id="change" data-act="server" hidden>Change server</button>
+            <div id="progress" hidden></div>
+        </header>
+
+        <nav id="rail" aria-label="Apps" hidden></nav>
+
+        <main id="connect" hidden>
+            <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+                <rect width="32" height="32" rx="7.5" />
+                <path d="M9.5 25.5a7 7 0 0 1-.9-13.94A9 9 0 0 1 26 12.8a6.4 6.4 0 0 1-1.5 12.7z" transform="translate(4.8 4.8) scale(.7)" />
+            </svg>
+            <h1>Connect to MegaWerk</h1>
+            <form id="connect-form" novalidate>
+                <label for="address">Your server’s web address</label>
+                <div class="field">
+                    <input
+                        id="address"
+                        type="text"
+                        inputmode="url"
+                        placeholder="work.example.com"
+                        autocomplete="off"
+                        autocapitalize="none"
+                        spellcheck="false"
+                        aria-describedby="connect-error"
+                    />
+                    <button class="primary" type="submit">Connect</button>
+                </div>
+                <p id="connect-error" role="alert"></p>
+            </form>
+            <p class="or">Just looking around?</p>
+            <button id="demo" class="secondary">Open the demo on megawerk.eu</button>
+            <p class="small">
+                The demo is for trying things out: everything is deleted after 14 days. For real work,
+                <button class="link" data-act="website">install MegaWerk on your own server</button>.
+            </p>
+        </main>
+
+        <main id="error" hidden>
+            <h1>Can’t reach <span id="error-host"></span></h1>
+            <p>Check your internet connection. If that works, the server may be down for a moment.</p>
+            <div class="row">
+                <button class="primary" data-act="retry">Try again</button>
+                <button class="secondary" data-act="server">Change server</button>
+            </div>
+            <p class="small" id="error-code"></p>
+        </main>
+
+        <script type="module" src="shell.js"></script>
+    </body>
+</html>

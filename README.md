@@ -147,6 +147,12 @@ One address book for everyone you work with, synced with your phone. To-dos with
 
 **And around them:** groups and roles, 2-step verification, single sign-on, an audit log, storage limits, one search across everything, dark mode, and a mail server for the apps on your phone. AI assistants such as Claude can search and read your documents, but only once your admin switches that on.
 
+## On your desktop
+
+<img src="docs/images/desktop.webp" alt="The desktop app: all apps in a bar on the left, with Mail open" width="100%">
+
+Rather have MegaWerk as an app than as a browser tab? The [desktop app](desktop/README.md) puts every app in one window, connected to your own server, with notifications and your unread mail on its icon. You build it yourself for now: `cd desktop && npm install && npm run dist`.
+
 ## Make it yours
 
 MegaWerk was built by one person, who gave it away so that others can use it and take it further. There's no company behind it. It gets better because people who use it report what's wrong, build what's missing and review each other's work.

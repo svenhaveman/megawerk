@@ -40,6 +40,7 @@ Free software (AGPL-3.0) that an organization runs on its own server. Every feat
 - [x] Migrations run automatically on deploy
 - [ ] Versioned releases: semver tags, changelog, container images on a public registry (the workflow is there; no release yet)
 - [x] One command for a single server, at any provider or on-premise (`install/install.sh`, Docker Compose), and a script that makes that server at Scaleway (`install/scaleway.sh`)
+- [x] Desktop app (`desktop/`, Electron): every app side by side in one window, for one's own server or the demo, with notifications, an unread badge, downloads and meetings
 - [ ] Terraform modules for other EU clouds (OVHcloud, Hetzner, IONOS)
 - [x] Guide for installing, updating, backups and restoring (`docs/self-hosting.md`)
 - [ ] Recording meetings on the single-server install (LiveKit Egress)
@@ -131,6 +132,7 @@ Free software (AGPL-3.0) that an organization runs on its own server. Every feat
 **Everywhere**
 - [ ] Offline editing (IndexedDB + service worker)
 - [ ] Mobile and tablet layouts
+- [ ] Desktop app: signed downloads on the releases page (needs an Apple developer account and a Windows certificate), automatic updates, and trying it on Windows and Linux
 - [ ] Accessibility audit: screen readers, braille, keyboard-only use
 - [ ] Thumbnails of the first page in Docs home and Drive
 
@@ -415,4 +417,4 @@ Video meetings in MegaWerk, with media kept on EU servers MegaWerk runs itself.
 - Once, a restored version didn't save through the collaboration server; it couldn't be reproduced afterwards. Failed saves are now logged with Laravel's response, so a repeat will show its cause.
 - Exported HTML points at images on the server, so they only load for signed-in owners.
 - Until this fix, saving document content over HTTP or from the collaboration server trimmed spaces at the edges of runs of text in the stored JSON (the live document was fine). Content is stored whole now and corrects itself on the next save; version snapshots taken before keep the trimmed text.
-- The installer (`install/install.sh`) has been run from scratch on Ubuntu 24.04 (ARM64 and x86-64), with images built on the server. Debian and `install/scaleway.sh` against a real Scaleway account haven't been tried yet.
+- The installer (`install/install.sh`) has been run from scratch on Ubuntu 24.04 (ARM64 and x86-64) and Debian 12, and `install/scaleway.sh` against a real Scaleway account. Other distributions haven't been tried.

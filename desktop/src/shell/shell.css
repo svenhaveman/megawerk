@@ -1,0 +1,346 @@
+:root {
+    --shell: hsl(216, 45%, 96.5%);
+    --panel: #fff;
+    --text: hsl(220, 20%, 14%);
+    --muted: hsl(220, 9%, 40%);
+    --line: hsl(216, 20%, 86%);
+    --hover: hsl(216, 35%, 90%);
+    --primary: hsl(222, 78%, 48%);
+    --danger: hsl(0, 72%, 42%);
+    color-scheme: light;
+}
+:root.dark {
+    --shell: hsl(220, 14%, 8%);
+    --panel: hsl(220, 13%, 15%);
+    --text: hsl(216, 20%, 92%);
+    --muted: hsl(218, 11%, 66%);
+    --line: hsl(220, 10%, 26%);
+    --hover: hsl(220, 12%, 18%);
+    --danger: hsl(0, 85%, 72%);
+    color-scheme: dark;
+}
+* {
+    box-sizing: border-box;
+}
+[hidden] {
+    display: none !important;
+}
+html,
+body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+}
+body {
+    background: var(--shell);
+    color: var(--text);
+    font:
+        14px/1.5 -apple-system,
+        BlinkMacSystemFont,
+        'Segoe UI',
+        Inter,
+        sans-serif;
+    user-select: none;
+}
+button {
+    font: inherit;
+    color: inherit;
+    border: 0;
+    background: none;
+    cursor: default;
+}
+:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+svg {
+    display: block;
+}
+
+/* The top: moves the window. Its buttons don't. */
+#bar {
+    position: fixed;
+    inset: 0 0 auto;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    -webkit-app-region: drag;
+}
+.mac #bar {
+    padding-left: 84px;
+}
+#bar button {
+    -webkit-app-region: no-drag;
+}
+#controls {
+    display: flex;
+    gap: 2px;
+}
+#controls button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    color: var(--muted);
+}
+#controls button:hover:enabled {
+    background: var(--hover);
+    color: var(--text);
+}
+#controls button:disabled {
+    opacity: 0.35;
+}
+#host {
+    position: absolute;
+    left: 50%;
+    max-width: 50%;
+    transform: translateX(-50%);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--muted);
+}
+#change {
+    margin-left: auto;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    color: var(--muted);
+}
+#change:hover {
+    background: var(--hover);
+    color: var(--text);
+}
+#progress {
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    overflow: hidden;
+}
+#progress::after {
+    content: '';
+    display: block;
+    width: 30%;
+    height: 100%;
+    background: var(--primary);
+    animation: slide 1.1s ease-in-out infinite;
+}
+@keyframes slide {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(430%);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    #progress::after {
+        width: 100%;
+        animation: none;
+        opacity: 0.5;
+    }
+}
+
+#rail {
+    position: fixed;
+    inset: 40px auto 0 0;
+    width: 76px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 0 8px;
+}
+#rail button {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    width: 66px;
+    padding: 6px 0 4px;
+    border-radius: 10px;
+    font-size: 11px;
+    line-height: 14px;
+    color: var(--muted);
+}
+#rail button:hover {
+    background: var(--hover);
+}
+#rail button[aria-current] {
+    background: var(--panel);
+    color: var(--text);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
+}
+#rail .tile {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    color: #fff;
+}
+#rail [data-app='settings'] {
+    margin-top: auto;
+}
+#rail [data-app='settings'] .tile {
+    color: inherit;
+}
+[data-app='mail'] .tile {
+    background: #e11d48;
+}
+[data-app='calendar'] .tile {
+    background: #0284c7;
+}
+[data-app='drive'] .tile {
+    background: #d97706;
+}
+[data-app='docs'] .tile {
+    background: #2563eb;
+}
+[data-app='sheets'] .tile {
+    background: #059669;
+}
+[data-app='slides'] .tile {
+    background: #ea580c;
+}
+[data-app='meet'] .tile {
+    background: #0d9488;
+}
+[data-app='contacts'] .tile {
+    background: #4f46e5;
+}
+[data-app='tasks'] .tile {
+    background: #3b82f6;
+}
+.badge {
+    position: absolute;
+    top: 2px;
+    right: 6px;
+    min-width: 6px;
+    padding: 0 5px;
+    border: 2px solid var(--shell);
+    border-radius: 10px;
+    background: #dc2626;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 14px;
+    box-sizing: content-box;
+    text-align: center;
+}
+.badge.call {
+    background: #16a34a;
+    min-width: 0;
+    width: 8px;
+    height: 8px;
+    padding: 0;
+}
+
+main {
+    position: fixed;
+    inset: 40px 0 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0 24px 40px;
+    text-align: center;
+}
+.logo {
+    width: 72px;
+    height: 72px;
+    margin-bottom: 18px;
+}
+.logo rect {
+    fill: var(--primary);
+}
+.logo path {
+    fill: #fff;
+}
+h1 {
+    margin: 0 0 20px;
+    font-size: 24px;
+    line-height: 1.25;
+    font-weight: 650;
+}
+#connect-form {
+    width: 100%;
+    max-width: 420px;
+    text-align: left;
+}
+label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 550;
+}
+.field,
+.row {
+    display: flex;
+    gap: 8px;
+}
+input {
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+    color: inherit;
+    font: inherit;
+    user-select: text;
+}
+.primary,
+.secondary {
+    height: 40px;
+    padding: 0 18px;
+    border-radius: 8px;
+    font-weight: 550;
+}
+.primary {
+    background: var(--primary);
+    color: #fff;
+}
+.primary:hover {
+    filter: brightness(1.08);
+}
+.secondary {
+    border: 1px solid var(--line);
+    background: var(--panel);
+}
+.secondary:hover {
+    background: var(--hover);
+}
+button:disabled {
+    opacity: 0.6;
+}
+#connect-error {
+    min-height: 21px;
+    margin: 8px 0 0;
+    color: var(--danger);
+}
+.or {
+    margin: 20px 0 10px;
+    color: var(--muted);
+}
+.small {
+    max-width: 420px;
+    margin: 16px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+}
+.link {
+    padding: 0;
+    text-decoration: underline;
+    color: var(--text);
+}
+#error p {
+    max-width: 420px;
+    margin: 0 0 20px;
+    color: var(--muted);
+}

@@ -46,7 +46,23 @@ export default [
         },
     },
     {
-        ignores: ['vendor', 'node_modules', 'public', 'bootstrap/ssr', 'tailwind.config.js', '.claude'],
+        files: ['desktop/**/*.{js,mjs,cjs}'],
+        languageOptions: {
+            globals: {
+                ...globals.node,
+                shell: 'readonly',
+                picker: 'readonly',
+            },
+        },
+    },
+    {
+        files: ['desktop/**/*.cjs'],
+        rules: {
+            '@typescript-eslint/no-require-imports': 'off',
+        },
+    },
+    {
+        ignores: ['desktop/dist', 'vendor', 'node_modules', 'public', 'bootstrap/ssr', 'tailwind.config.js', '.claude'],
     },
     prettier, // Turn off all rules that might conflict with Prettier
 ];

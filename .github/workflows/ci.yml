@@ -68,6 +68,7 @@ jobs:
       - run: npm run lint -- --max-warnings=0
       - run: npm run types
       - run: npm test
+      - run: node --test desktop/test/*.test.js
       - run: npm run format:check
       - run: npm run build
       - name: Collaboration server boots

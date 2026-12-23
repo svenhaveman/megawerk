@@ -1,1 +1,3 @@
 resources/js/components/ui/*
+desktop/dist
+desktop/package-lock.json

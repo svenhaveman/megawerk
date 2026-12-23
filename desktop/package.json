@@ -1,0 +1,68 @@
+{
+    "name": "megawerk-desktop",
+    "productName": "MegaWerk",
+    "version": "0.1.0",
+    "description": "MegaWerk on your desktop: every app in one window, connected to your own server.",
+    "author": "MegaWerk contributors",
+    "homepage": "https://github.com/svenhaveman/megawerk",
+    "license": "AGPL-3.0-or-later",
+    "private": true,
+    "type": "module",
+    "main": "src/main.js",
+    "scripts": {
+        "start": "electron .",
+        "test": "node --test test/*.test.js",
+        "icon": "electron scripts/icon.mjs",
+        "dist": "electron-builder"
+    },
+    "devDependencies": {
+        "electron": "45.8.2",
+        "electron-builder": "26.18.0"
+    },
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/svenhaveman/megawerk.git",
+        "directory": "desktop"
+    },
+    "build": {
+        "appId": "eu.megawerk.desktop",
+        "productName": "MegaWerk",
+        "copyright": "MegaWerk contributors, AGPL-3.0-or-later",
+        "files": [
+            "src/**/*",
+            "package.json"
+        ],
+        "electronFuses": {
+            "runAsNode": false,
+            "enableNodeOptionsEnvironmentVariable": false,
+            "enableNodeCliInspectArguments": false,
+            "enableEmbeddedAsarIntegrityValidation": true,
+            "onlyLoadAppFromAsar": true
+        },
+        "mac": {
+            "category": "public.app-category.productivity",
+            "target": [
+                "dmg"
+            ],
+            "identity": "-",
+            "hardenedRuntime": false,
+            "gatekeeperAssess": false,
+            "extendInfo": {
+                "NSCameraUsageDescription": "So others can see you in meetings.",
+                "NSMicrophoneUsageDescription": "So others can hear you in meetings.",
+                "NSAudioCaptureUsageDescription": "To share this computer’s sound with your screen in meetings."
+            }
+        },
+        "win": {
+            "target": [
+                "nsis"
+            ]
+        },
+        "linux": {
+            "target": [
+                "AppImage"
+            ],
+            "category": "Office"
+        }
+    }
+}
